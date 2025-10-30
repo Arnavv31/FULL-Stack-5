@@ -1,0 +1,91 @@
+// CRUD Operations for Product Database using Mongoose
+// ==============================================
+// Run these commands first:
+// npm init -y
+// npm install express mongoose cors
+// node server.js
+// Visit: http://localhost:3000/products
+
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+
+// 1️⃣ Connect to MongoDB
+mongoose
+  .connect("mongodb://127.0.0.1:27017/productsDB", {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  })
+  .then(() => console.log("✅ Connected to MongoDB"))
+  .catch((err) => console.error("❌ MongoDB Connection Error:", err));
+
+// 2️⃣ Create Schema & Model
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  price: { type: Number, required: true },
+  category: { type: String, required: true },
+});
+
+const Product = mongoose.model("Product", productSchema);
+
+// 3️⃣ ROUTES (CRUD Operations)
+
+// ➕ CREATE - Add a new product
+app.post("/products", async (req, res) => {
+  try {
+    const { name, price, category } = req.body;
+    const product = new Product({ name, price, category });
+    const savedProduct = await product.save();
+    res.status(201).json(savedProduct);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// 📖 READ - Get all products
+app.get("/products", async (req, res) => {
+  try {
+    const products = await Product.find();
+    res.status(200).json(products);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ✏️ UPDATE - Update product by ID
+app.put("/products/:id", async (req, res) => {
+  try {
+    const updatedProduct = await Product.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+    if (!updatedProduct)
+      return res.status(404).json({ message: "Product not found" });
+    res.status(200).json(updatedProduct);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ❌ DELETE - Delete product by ID
+app.delete("/products/:id", async (req, res) => {
+  try {
+    const deletedProduct = await Product.findByIdAndDelete(req.params.id);
+    if (!deletedProduct)
+      return res.status(404).json({ message: "Product not found" });
+    res.status(200).json({ message: "Product deleted", product: deletedProduct });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 🚀 Start Server
+const PORT = 3000;
+app.listen(PORT, () =>
+  console.log(`✅ Server running on http://localhost:${PORT}`)
+);
