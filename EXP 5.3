@@ -1,0 +1,86 @@
+// Filename: app.js
+
+const express = require('express');
+const mongoose = require('mongoose');
+const app = express();
+
+app.use(express.json());
+
+// Connect MongoDB
+mongoose.connect('mongodb://localhost:27017/ecommerce_catalog', {
+  useNewUrlParser: true,
+  useUnifiedTopology: true
+}).then(() => console.log('MongoDB connected successfully'))
+  .catch(err => console.log('Connection failed:', err));
+
+// Variant Schema
+const variantSchema = new mongoose.Schema({
+  color: String,
+  size: String,
+  stock: Number
+});
+
+// Product Schema
+const productSchema = new mongoose.Schema({
+  name: String,
+  price: Number,
+  category: String,
+  variants: [variantSchema]
+});
+
+const Product = mongoose.model('Product', productSchema);
+
+// ROUTES
+
+// 1️⃣ Add a new product
+app.post('/products', async (req, res) => {
+  try {
+    const product = new Product(req.body);
+    const result = await product.save();
+    res.status(201).json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// 2️⃣ Get all products
+app.get('/products', async (req, res) => {
+  try {
+    const products = await Product.find();
+    res.status(200).json(products);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 3️⃣ Get products by category
+app.get('/products/category/:category', async (req, res) => {
+  try {
+    const products = await Product.find({ category: req.params.category });
+    res.status(200).json(products);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 4️⃣ Get products by variant color
+app.get('/products/by-color/:color', async (req, res) => {
+  try {
+    const products = await Product.find({ "variants.color": req.params.color });
+    res.status(200).json(products);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 5️⃣ Delete a product (optional)
+app.delete('/products/:id', async (req, res) => {
+  try {
+    const deleted = await Product.findByIdAndDelete(req.params.id);
+    res.status(200).json({ message: "Product deleted", product: deleted });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.listen(3000, () => console.log('Server running on http://localhost:3000'));
